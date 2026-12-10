@@ -64,11 +64,25 @@ function stopGameplayScenes(): void {
   }
 }
 
+function isPlayableEpisodeKey(
+  key: string | null | undefined
+): key is PlayableEpisodeKey {
+  return Boolean(key && EPISODE_KEYS.includes(key as PlayableEpisodeKey));
+}
+
 function getDetectedEpisodeKey(): PlayableEpisodeKey {
+  const pausedKey = globalPauseManager.getActiveSceneKey();
+  if (isPlayableEpisodeKey(pausedKey)) {
+    return pausedKey;
+  }
   for (const key of EPISODE_KEYS) {
     if (game.scene.isActive(key)) {
       return key;
     }
+  }
+  const sessionKey = getActiveSession()?.episodeId;
+  if (isPlayableEpisodeKey(sessionKey)) {
+    return sessionKey;
   }
   return activeEpisodeKey;
 }
@@ -167,6 +181,10 @@ function closeInfoModal(): void {
 }
 
 globalPauseManager.subscribe((state) => {
+  if (isPlayableEpisodeKey(state.activeSceneKey)) {
+    activeEpisodeKey = state.activeSceneKey;
+  }
+
   if (!state.hasActiveScene) {
     btnPauseToggle.style.display = 'none';
     pauseModal.classList.remove('active');
@@ -780,13 +798,16 @@ document.getElementById('btn-pause-resume')?.addEventListener('click', () => {
 });
 
 document.getElementById('btn-pause-retry')?.addEventListener('click', () => {
+  const episodeToRestart = getDetectedEpisodeKey();
+  activeEpisodeKey = episodeToRestart;
   globalPauseManager.setManualPause(false);
   game.scene.stop('HubScene');
   stopGameplayScenes();
-  game.scene.start(activeEpisodeKey, { level: 1 });
+  game.scene.start(episodeToRestart, { level: 1 });
 });
 
 document.getElementById('btn-pause-hub')?.addEventListener('click', () => {
+  activeEpisodeKey = getDetectedEpisodeKey();
   globalPauseManager.setManualPause(false);
   stopGameplayScenes();
   game.scene.start('HubScene');

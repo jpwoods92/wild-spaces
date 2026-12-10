@@ -6,6 +6,7 @@ export interface PauseStateSnapshot {
   modalPaused: boolean;
   gameEnded: boolean;
   hasActiveScene: boolean;
+  activeSceneKey: string | null;
 }
 
 export type PauseChangeListener = (state: PauseStateSnapshot) => void;
@@ -43,6 +44,10 @@ export class PauseManager {
 
   public hasActiveScene(): boolean {
     return this.scene !== null && !this.gameEnded;
+  }
+
+  public getActiveSceneKey(): string | null {
+    return this.scene?.scene?.key ?? this.scene?.sys?.settings?.key ?? null;
   }
 
   public isPaused(): boolean {
@@ -104,6 +109,7 @@ export class PauseManager {
       modalPaused: this.modalPaused,
       gameEnded: this.gameEnded,
       hasActiveScene: this.hasActiveScene(),
+      activeSceneKey: this.getActiveSceneKey(),
     };
   }
 

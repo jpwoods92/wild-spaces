@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import type Phaser from 'phaser';
 import { PauseManager, type PauseStateSnapshot } from '../systems/PauseManager.ts';
 
-function createMockPauseScene() {
+function createMockPauseScene(key = 'TurtleScene') {
   let tweenPauseCalls = 0;
   let tweenResumeCalls = 0;
 
   const scene = {
+    scene: { key },
     time: {
       paused: false,
     },
@@ -118,5 +119,20 @@ describe('PauseManager shared pause system', () => {
     pm.detachScene();
     unsubscribe();
     assert.ok(snapshots.length >= 4);
+  });
+
+  it('tracks the attached scene key and clears it on detach', () => {
+    const pm = new PauseManager();
+    const mock = createMockPauseScene('WhaleScene');
+    assert.equal(pm.getActiveSceneKey(), null);
+    assert.equal(pm.getSnapshot().activeSceneKey, null);
+
+    pm.attachScene(mock.scene);
+    assert.equal(pm.getActiveSceneKey(), 'WhaleScene');
+    assert.equal(pm.getSnapshot().activeSceneKey, 'WhaleScene');
+
+    pm.detachScene();
+    assert.equal(pm.getActiveSceneKey(), null);
+    assert.equal(pm.getSnapshot().activeSceneKey, null);
   });
 });
